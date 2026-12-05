@@ -64,6 +64,7 @@
     const looksLikeYouTube = (value) => !!value && typeof value === "object" && ("responseContext" in value || "playerResponse" in value || "playabilityStatus" in value || "adPlacements" in value || "onResponseReceivedEndpoints" in value || "contents" in value);
     for (const name of ["ytInitialPlayerResponse", "ytInitialData", "playerResponse"]) {
       let value = w[name];
+      if (looksLikeYouTube(value)) strip(value);
       try {
         Object.defineProperty(w, name, {
           configurable: true,
@@ -72,7 +73,6 @@
             value = looksLikeYouTube(next) ? strip(next) : next;
           }
         });
-        if (value) value = strip(value);
       } catch {
       }
     }
