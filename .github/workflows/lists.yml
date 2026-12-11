@@ -57,10 +57,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -s .build/lists/warnings.md ] && grep -qv "Veröffentlichte Fassung nicht abrufbar" .build/lists/warnings.md; then
-            gh issue list --label warnung --state open --json number --jq 'length' | grep -q '^0$' && \
-            gh label create warnung --color FBCA04 --force >/dev/null && \
-            gh issue create --label warnung --title "Listen-Prüfung: Warnung $(date +%F)" --body-file .build/lists/warnings.md
+          # Nur echte Warnungen zählen; die nicht abrufbare veröffentlichte Fassung ist kein Befund
+          relevant=0
+          if [ -s .build/lists/warnings.md ]; then
+            relevant=$(awk '!/Veröffentlichte Fassung nicht abrufbar/ && NF' .build/lists/warnings.md | wc -l | tr -d ' ')
+          fi
+          if [ "$relevant" -gt 0 ]; then
+            offen=$(gh issue list --label warnung --state open --json number --jq 'length')
+            # Ein offenes Warn-Issue reicht; ein zweites darf den Lauf nicht scheitern lassen
+            if [ "$offen" = "0" ]; then
+              gh label create warnung --color FBCA04 --force >/dev/null
+              gh issue create --label warnung --title "Listen-Prüfung: Warnung $(date +%F)" --body-file .build/lists/warnings.md
+            fi
           fi
       - name: Fehler als Issue melden
         if: failure()
